@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>India Stock Picks</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M7 22l6-7 5 4 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css?v=5dda536d55">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-row">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9"/><path d="M7 22l6-7 5 4 7-9"/></svg>
+      <div>
+        <h1>India Stock Picks</h1>
+        <p class="sub">NSE recommendations from Indian financial news, ranked by independent analysts</p>
+      </div>
+    </div>
+    <div class="controls">
+      <span class="updated" id="updated">Loading…</span>
+      <label class="select" id="lookback-wrap">
+        <span class="sr-only">Lookback</span>
+        <select id="lookback">
+          <option value="today">Today</option>
+          <option value="24h">Last 24h</option>
+          <option value="72h">Last 3 days</option>
+        </select>
+      </label>
+      <button id="refresh" class="btn" hidden>Refresh now</button>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" data-tab="all">All picks <span class="tab-count" id="tc-all"></span></button>
+    <button role="tab" data-tab="intraday">Intraday <span class="tab-count" id="tc-intraday"></span></button>
+    <button role="tab" data-tab="short">Short-term / swing <span class="tab-count" id="tc-short"></span></button>
+    <button role="tab" data-tab="long">Long-term <span class="tab-count" id="tc-long"></span></button>
+    <button role="tab" data-tab="global">Global cues → India <span class="tab-count" id="tc-global"></span></button>
+  </nav>
+</header>
+
+<main>
+ <div id="picks-panel" role="tabpanel">
+  <div class="hero">
+    <h2 id="tab-title"></h2>
+    <p class="tab-note" id="tab-note"></p>
+  </div>
+  <div class="summary" id="summary"></div>
+  <section aria-labelledby="consensus-h">
+    <div class="section-head">
+      <h2 id="consensus-h">Consensus picks</h2>
+      <p class="hint">Stocks with ≥2 distinct analysts/brokerages. Syndicated copies of the same call count once.</p>
+    </div>
+    <div id="consensus" class="cards"></div>
+  </section>
+
+  <section aria-labelledby="all-h">
+    <div class="section-head">
+      <h2 id="all-h">All recommendations <span class="count" id="all-count"></span></h2>
+    </div>
+    <div class="filters">
+      <input id="f-search" type="search" placeholder="Search symbol or company" aria-label="Search symbol or company">
+      <select id="f-action" aria-label="Action"><option value="">All actions</option></select>
+      <select id="f-horizon" aria-label="Horizon"><option value="">All horizons</option></select>
+      <select id="f-source" aria-label="Source"><option value="">All sources</option></select>
+      <label class="inline">Min analysts
+        <select id="f-min"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+      </label>
+    </div>
+    <div class="table-wrap">
+      <table id="all-table">
+        <thead><tr>
+          <th data-k="published">Time</th>
+          <th data-k="symbol">Stock</th>
+          <th data-k="action">Action</th>
+          <th data-k="target" class="num">Target</th>
+          <th data-k="stop_loss" class="num">Stop-loss</th>
+          <th data-k="upside" class="num">Upside</th>
+          <th data-k="horizon">Horizon</th>
+          <th data-k="who">Analyst / brokerage</th>
+          <th data-k="source_label">Source</th>
+          <th data-k="n" class="num" title="Distinct analysts/brokerages with the same view on this stock">Analysts</th>
+          <th>Reason</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="health-h" id="health-section">
+    <div class="section-head"><h2 id="health-h">Source health</h2></div>
+    <div class="table-wrap">
+      <table id="health" class="compact">
+        <thead><tr><th>Source</th><th>Status</th><th>Last success (IST)</th><th class="num" title="New articles found by the last run">New articles</th><th class="num" title="Recommendations stored from this source in the last 4 days">Picks (4d)</th><th>Note</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+ </div>
+
+ <div id="global-panel" role="tabpanel" hidden>
+  <section>
+    <div class="hero">
+      <h2 id="g-title">Sector outlook from global cues</h2>
+      <p class="tab-note" id="g-sub"></p>
+    </div>
+    <div class="tilt" id="g-tilt"></div>
+    <p class="hint g-explain">How it works: for each Indian sector we track the same sector in the US, Europe, Japan, China,
+      Korea and Hong Kong, plus the commodities that drive it. Every session we log how those markets moved since India's
+      last close and what the Indian sector did next. "When this happened before" lines come from that history. The
+      <b>track record</b> is walk-forward: every past call used only data available that morning. Compare it with the
+      naive "always Up" rate. Below ~55% the cue is weak; treat it as context, not a signal.</p>
+    <div id="g-sectors" class="cards"></div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Overnight board</h2>
+      <p class="hint">Move since India's last close; bold = unusually large for that instrument (beyond 1 standard deviation of its last 60 sessions).</p></div>
+    <div id="g-board" class="board"></div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Pattern tracker: global sector → Indian sector</h2>
+      <p class="hint">All history since <span id="g-from"></span>. "Big up/down" = a move beyond 1 standard deviation.
+        Compare "India up %" with the sector's normal up-day rate.</p></div>
+    <div class="filters">
+      <select id="g-f-sector" aria-label="Indian sector"><option value="">All Indian sectors</option></select>
+      <select id="g-f-market" aria-label="Global market"><option value="">All global markets</option></select>
+    </div>
+    <div class="table-wrap">
+      <table id="g-pairs">
+        <thead><tr>
+          <th>Indian sector</th><th>Global driver</th><th>Market</th>
+          <th class="num" title="Correlation of the global move with the Indian sector's next session, all history">Corr</th>
+          <th class="num" title="Same, last 120 sessions only: is the link still working?">Corr 120d</th>
+          <th class="num">After big UP: India up %</th><th class="num">avg</th>
+          <th class="num">After big DOWN: India up %</th><th class="num">avg</th>
+          <th class="num">Days</th><th class="num">Latest move</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>All markets × all Indian sectors</h2>
+      <p class="hint">Correlation of each global instrument's move with the Indian sector's next session.
+        Blue = moves together, red = moves opposite, gray = no link. Use it to spot links that aren't in the curated list.</p></div>
+    <p class="hint g-explain">Reading it: the US and Europe trade <i>after</i> India closes, so their moves carry over into India's next
+      session (and a VIX spike hurts everything). Japan, China, Korea and Hong Kong show almost no link here, because their
+      previous session ran at the same time as India's and was already in India's close. For Asia, watch the same-morning
+      move before 09:15 instead.</p>
+    <div class="table-wrap"><table id="g-matrix" class="matrix"><thead></thead><tbody></tbody></table></div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Daily log: call vs what happened</h2>
+      <p class="hint">One row per sector per session (last 90 sessions; the full history stays in the local database).</p></div>
+    <div class="filters">
+      <select id="g-f-log" aria-label="Indian sector"><option value="">All Indian sectors</option></select>
+      <label class="inline"><input type="checkbox" id="g-f-calls"> Up/Down calls only</label>
+    </div>
+    <div class="table-wrap">
+      <table id="g-log" class="compact">
+        <thead><tr><th>Session</th><th>Sector</th><th>Call</th><th class="num">Expected</th><th class="num">P(up)</th>
+          <th class="num">Actual</th><th>Result</th><th>Biggest cues</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+ </div>
+</main>
+
+<footer>
+  <p class="disclaimer" id="disclaimer">Aggregated third-party opinions. Not investment advice.</p>
+  <p class="fine">Recommendations belong to the analysts and publications credited; follow the links for the original articles.
+    Summaries are short paraphrases or excerpts. Prices are delayed. <span id="extractor-note"></span></p>
+</footer>
+<script src="app.js?v=5dda536d55"></script>
+</body>
+</html>
